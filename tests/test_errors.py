@@ -5,6 +5,9 @@ __author__ = "Bartosz Walkowicz"
 __copyright__ = "Copyright (C) 2026 Onedata (onedata.org)"
 __license__ = "This software is released under the MIT license cited in LICENSE.txt"
 
+# The tests compare exact classes: isinstance would accept a subclass.
+# pylint: disable=unidiomatic-typecheck
+
 import os
 import sys
 
@@ -16,7 +19,7 @@ from onedatafilerestclient import OnedataRESTError
 # tests/fs/onedatarestfs/test_onedatarestfs.py)
 _original_path = sys.path[:]
 sys.path[:] = [path for path in sys.path if "onedatarestfs" not in path]
-import fs.errors as fs_errors  # noqa: E402
+import fs.errors as fs_errors  # noqa: E402  # pylint: disable=wrong-import-position
 
 sys.path[:] = _original_path
 
@@ -55,6 +58,7 @@ _PATH = "/space/dir/file.txt"
 def test_posix_error_is_mapped_by_errno_whatever_its_http_code(
     http_code, errno, exp_error_class
 ):
+    """A POSIX error maps by its errno, whatever its HTTP code."""
     error = OnedataRESTError(http_code, "posix", "description", {"errno": errno})
 
     assert type(rest_error_to_fserror(error, path=_PATH)) is exp_error_class
@@ -62,6 +66,7 @@ def test_posix_error_is_mapped_by_errno_whatever_its_http_code(
 
 @pytest.mark.parametrize("http_code", [400, 404])
 def test_enotdir_of_get_attributes_is_resource_not_found(http_code):
+    """An `enotdir` from getting attributes means the path doesn't exist."""
     error = OnedataRESTError(http_code, "posix", "description", {"errno": "enotdir"})
 
     fserror = rest_error_to_fserror(error, path=_PATH, request="get_attributes")
@@ -79,6 +84,7 @@ def test_enotdir_of_get_attributes_is_resource_not_found(http_code):
     ],
 )
 def test_other_error_is_mapped_by_http_code(http_code, category, exp_error_class):
+    """An error of another category maps by its HTTP code."""
     error = OnedataRESTError(http_code, category, "description", None)
 
     assert type(rest_error_to_fserror(error, path=_PATH)) is exp_error_class
