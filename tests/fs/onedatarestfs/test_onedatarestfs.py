@@ -16,8 +16,8 @@ repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../.."))
 original_path = sys.path[:]
 sys.path[:] = [path for path in sys.path if os.path.abspath(path or ".") != repo_root]
 
-from fs.permissions import Permissions
-from fs.test import FSTestCases
+from fs.permissions import Permissions  # noqa: E402
+from fs.test import FSTestCases  # noqa: E402
 
 # Restore original path
 sys.path[:] = original_path

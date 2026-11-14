@@ -287,12 +287,10 @@ class OnedataRESTFile(io.RawIOBase):
         if _whence not in (Seek.set, Seek.current, Seek.end):
             raise ValueError("invalid value for whence")
 
-        if _whence in (Seek.current, Seek.set):
-            if _pos < 0:
-                raise ValueError(f"Negative seek position {_pos}")
-        elif _whence == Seek.end:
-            if _pos > 0:
-                raise ValueError(f"Positive seek position {_pos}")
+        if _whence in (Seek.current, Seek.set) and _pos < 0:
+            raise ValueError(f"Negative seek position {_pos}")
+        if _whence == Seek.end and _pos > 0:
+            raise ValueError(f"Positive seek position {_pos}")
 
         if _whence == Seek.set:
             self.pos = _pos
@@ -324,8 +322,8 @@ class OnedataRESTFS(FS):
         "virtual": False,
     }
 
-    # pylint: disable=R0917
-    def __init__(
+    # the public constructor's arguments, as published
+    def __init__(  # noqa: PLR0913, PLR0917
         self,
         onezone_host: str,
         token: str,

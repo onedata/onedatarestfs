@@ -7,6 +7,7 @@ __copyright__ = "Copyright (C) 2023 Onedata"
 __license__ = "This software is released under the MIT license cited in LICENSE.txt"
 
 from collections.abc import Mapping
+from http import HTTPStatus
 from typing import Final
 
 import fs.errors as fs_errors
@@ -145,11 +146,11 @@ def rest_error_to_fserror(
                 error = fs_errors.PermissionDenied(path=path, msg=_PERMISSION_DENIED_MSG)
             else:
                 error = error_class(path)
-    elif ex.http_code == 404:
+    elif ex.http_code == HTTPStatus.NOT_FOUND:
         error = fs_errors.ResourceNotFound(path=path)
-    elif ex.http_code == 416:
+    elif ex.http_code == HTTPStatus.REQUESTED_RANGE_NOT_SATISFIABLE:
         error = fs_errors.FSError(msg="Invalid range")
-    elif ex.http_code == 400 and ex.category == "badValueFilePath":
+    elif ex.http_code == HTTPStatus.BAD_REQUEST and ex.category == "badValueFilePath":
         error = fs_errors.InvalidCharsInPath(path=path)
     else:
         # Default for all other cases (including 500 and any other status codes)
