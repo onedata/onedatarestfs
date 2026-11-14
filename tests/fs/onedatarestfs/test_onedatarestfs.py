@@ -11,11 +11,11 @@ import unittest
 
 import pytest
 
-# Import PyFilesystem2's test module by temporarily removing local fs from path
+# Import PyFilesystem2's test module by temporarily removing local fs from path:
+# the repository's root only, not the environment, which may live under it
+repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../.."))
 original_path = sys.path[:]
-for path in sys.path[:]:
-    if path.endswith("onedatarestfs") or "onedatarestfs" in path:
-        sys.path.remove(path)
+sys.path[:] = [path for path in sys.path if os.path.abspath(path or ".") != repo_root]
 
 from fs.permissions import Permissions
 from fs.test import FSTestCases

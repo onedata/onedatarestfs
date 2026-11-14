@@ -80,7 +80,12 @@ if not test_dirs:
     test_dirs = [base_test_dir]
 
 envs={'BASE_TEST_DIR': base_test_dir,
-      'PYTHONWARNINGS': 'ignore:Unverified HTTPS request'}
+      'PYTHONWARNINGS': 'ignore:Unverified HTTPS request',
+      # uv keeps its environment, cache and interpreters in the container, out
+      # of the mounted repo, whose .venv belongs to the host
+      'UV_PROJECT_ENVIRONMENT': '/tmp/uv-venv',
+      'UV_CACHE_DIR': '/tmp/uv-cache',
+      'UV_PYTHON_INSTALL_DIR': '/tmp/uv-python'}
 
 # Setup oneenv environment
 if args.onenv_config is not None:
@@ -135,8 +140,8 @@ venv_dir = "/tmp/venv"
 builder = venv.EnvBuilder(with_pip=True)
 builder.create(venv_dir)
 python_exec = os.path.join(venv_dir, "bin", "python")
-subprocess.run([python_exec, "-m", "pip", "install", "--upgrade", "pip", "setuptools"], check=True)
-subprocess.run([python_exec, "-m", "pip", "install", "-r", "./requirements-dev.txt"], check=True)
+subprocess.run([python_exec, "-m", "pip", "install", "--upgrade", "pip"], check=True)
+subprocess.run([python_exec, "-m", "pip", "install", "uv"], check=True)
 
 if {shed_privileges}:
     os.environ['HOME'] = '/tmp'

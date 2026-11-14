@@ -17,8 +17,9 @@ from onedatafilerestclient import OnedataRESTError
 # PyFilesystem's `fs` is imported first, with this repository's paths left out:
 # the repository's own `fs` directory would shadow it (as in
 # tests/fs/onedatarestfs/test_onedatarestfs.py)
+_REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _original_path = sys.path[:]
-sys.path[:] = [path for path in sys.path if "onedatarestfs" not in path]
+sys.path[:] = [path for path in sys.path if os.path.abspath(path or ".") != _REPO_ROOT]
 import fs.errors as fs_errors  # noqa: E402  # pylint: disable=wrong-import-position
 
 sys.path[:] = _original_path
