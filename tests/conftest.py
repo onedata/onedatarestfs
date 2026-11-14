@@ -1,4 +1,3 @@
-# coding: utf-8
 """Pytest test setup."""
 
 import http.client as http_client
@@ -9,10 +8,9 @@ import uuid
 
 import pytest
 import requests
-from urllib3.util import connection
-
 from onedatafilerestclient import OnedataFileRESTClient
 from onedatafilerestclient.errors import OnedataError
+from urllib3.util import connection
 
 
 def trace_requests_messages() -> None:

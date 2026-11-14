@@ -1,4 +1,3 @@
-# coding: utf-8
 """Common test functions and fixtures."""
 
 import random

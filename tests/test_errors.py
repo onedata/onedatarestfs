@@ -1,4 +1,3 @@
-# coding: utf-8
 """Tests of the mapping of Onedata REST errors to PyFilesystem errors."""
 
 __author__ = "Bartosz Walkowicz"
@@ -56,9 +55,7 @@ _PATH = "/space/dir/file.txt"
         (503, "etimedout", fs_errors.OperationTimeout),
     ],
 )
-def test_posix_error_is_mapped_by_errno_whatever_its_http_code(
-    http_code, errno, exp_error_class
-):
+def test_posix_error_is_mapped_by_errno_whatever_its_http_code(http_code, errno, exp_error_class):
     """A POSIX error maps by its errno, whatever its HTTP code."""
     error = OnedataRESTError(http_code, "posix", "description", {"errno": errno})
 
