@@ -127,7 +127,7 @@ def rest_error_to_fserror(
 ) -> fs_errors.FSError:
     """Return PyFilesystem exception based on a OnedataRESTError instance.
 
-    A POSIX error is recognized by its category, whatever its HTTP code:
+    A POSIX error is recognized by its category, regardless of its HTTP code:
     Oneprovider sends every POSIX error with 400 before 26.0, and with a code
     that depends on the errno from 26.0 (such as 404 for `enoent`, 403 for
     `eacces`, 409 for `eexist`).
