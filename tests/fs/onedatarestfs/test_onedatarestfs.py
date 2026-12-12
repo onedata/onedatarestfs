@@ -1,4 +1,3 @@
-# coding: utf-8
 """OnedataRESTFS PyFilesystem test case suite."""
 
 __author__ = "Bartek Kryza"
@@ -11,14 +10,14 @@ import unittest
 
 import pytest
 
-# Import PyFilesystem2's test module by temporarily removing local fs from path
+# Import PyFilesystem2's test module by temporarily removing local fs from path:
+# the repository's root only, not the environment, which may live under it
+repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../.."))
 original_path = sys.path[:]
-for path in sys.path[:]:
-    if path.endswith("onedatarestfs") or "onedatarestfs" in path:
-        sys.path.remove(path)
+sys.path[:] = [path for path in sys.path if os.path.abspath(path or ".") != repo_root]
 
-from fs.permissions import Permissions
-from fs.test import FSTestCases
+from fs.permissions import Permissions  # noqa: E402
+from fs.test import FSTestCases  # noqa: E402
 
 # Restore original path
 sys.path[:] = original_path
@@ -33,17 +32,13 @@ except ModuleNotFoundError:
         # Add project root to path for local fs package
         import os
 
-        project_root = os.path.abspath(
-            os.path.join(os.path.dirname(__file__), "../../..")
-        )
+        project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../.."))
         if project_root not in sys.path:
             sys.path.insert(0, project_root)
         from fs.onedatarestfs import OnedataRESTFS
     except (ImportError, ModuleNotFoundError):
         # Last resort - try old-style import
-        sys.path.insert(
-            0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../fs"))
-        )
+        sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../fs")))
         from onedatarestfs import OnedataRESTFS
 
 if "pytest" in sys.modules:

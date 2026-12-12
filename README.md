@@ -26,7 +26,10 @@ pip install fs.onedatarestfs
 
 > Make sure to install a version **not newer** than the Onedata Onezone service in your deployment. New versions of this library are published only when some changes are made or a new major Onedata release is published, so there might not be an exact version matching current Onedata release.
 
-> **_NOTE:_** The PyFilesystem2 library depends on a version of setuptools older than 81.0.0. If you have a newer version installed, the OnedataRestFS installation will fail. In that case, first downgrade setuptools: `pip install 'setuptools<81.0.0'`.
+> **_NOTE:_** PyFilesystem2 imports `pkg_resources`, which setuptools removed
+> in version 82.0.0, so `OnedataRESTFS` requires `setuptools<82`. Installing the
+> package into an environment with a newer setuptools replaces it with an older
+> version.
 
 ## Usage
 
@@ -82,24 +85,8 @@ For more information on how to use an `OnedataRESTFS` instance, see the [PyFiles
 
 ## Development
 
-### Building and running tests
-
-```bash
-virtualenv -p /usr/bin/python3 venv
-. venv/bin/activate
-
-# Install tox
-pip install coverage tox
-
-# Run flake8 check
-tox -c tox.ini -e flake8
-
-# Run mypy typing check
-tox -c tox.ini -e mypy
-
-# Run PyFilesystem test suite
-tox -c tox.ini -e fstest
-```
+To change `OnedataRESTFS`, see
+[CONTRIBUTING](https://github.com/onedata/onedatarestfs/blob/develop/CONTRIBUTING.md).
 
 ## References
 

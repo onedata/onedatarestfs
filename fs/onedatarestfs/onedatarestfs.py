@@ -1,4 +1,3 @@
-# coding: utf-8
 """OnedataRESTFS PyFilesystem implementation."""
 
 from __future__ import annotations
@@ -12,17 +11,10 @@ __all__ = ["OnedataRESTFS"]
 import io
 import sys
 import time
-from collections.abc import Sized
+from collections.abc import Collection, Iterator, Mapping, Sized
 from typing import (
     Any,
-    Collection,
     Final,
-    Iterator,
-    List,
-    Mapping,
-    Optional,
-    Text,
-    Tuple,
     cast,
 )
 
@@ -57,7 +49,7 @@ from onedatafilerestclient.types import HTTPTimeout
 
 from .errors import to_fserror
 
-FILE_INFO_ATTRS: Final[List[BasicFileAttrKey]] = [
+FILE_INFO_ATTRS: Final[list[BasicFileAttrKey]] = [
     "name",
     "type",
     "posixPermissions",
@@ -87,7 +79,7 @@ class OnedataRESTFile(io.RawIOBase):
     """
 
     _file_id: str
-    _space_name: Optional[str] = None
+    _space_name: str | None = None
     _odfs: OnedataRESTFS
     pos: int = 0
     mode: fs.mode.Mode
@@ -112,9 +104,7 @@ class OnedataRESTFile(io.RawIOBase):
         assert self._space_name is not None
 
         if self.mode.appending:
-            self.pos = self.client().get_attributes(space_name, file_id=self._file_id)[
-                "size"
-            ]
+            self.pos = self.client().get_attributes(space_name, file_id=self._file_id)["size"]
 
     def client(self) -> OnedataFileRESTClient:
         """Return a reference to the OnedataFileClient instance."""
@@ -131,7 +121,7 @@ class OnedataRESTFile(io.RawIOBase):
     def read(self, size: int = -1) -> bytes:
         """Read 'size' bytes from file at current offset."""
         if not self.mode.reading:
-            raise IOError("File not open for reading")
+            raise OSError("File not open for reading")
 
         if size == 0:
             return b""
@@ -176,7 +166,7 @@ class OnedataRESTFile(io.RawIOBase):
 
         return bytes_read
 
-    def readline(self, size: Optional[int] = -1) -> bytes:
+    def readline(self, size: int | None = -1) -> bytes:
         """
         Read a single line from file.
 
@@ -191,7 +181,7 @@ class OnedataRESTFile(io.RawIOBase):
             size = -1
         return cast(bytes, next(line_iterator(self, size)))  # type: ignore
 
-    def readlines(self, hint: int = -1) -> List[bytes]:
+    def readlines(self, hint: int = -1) -> list[bytes]:
         """
         Read `hint` lines from the file starting from current position.
 
@@ -212,14 +202,14 @@ class OnedataRESTFile(io.RawIOBase):
         """Return True if the file was opened for writing."""
         return self.mode.writing
 
-    def write(self, data: bytearray) -> Optional[int]:  # type: ignore
+    def write(self, data: bytearray) -> int | None:  # type: ignore
         """
         Write `data` to file starting from current position in the file.
 
         :param bytes data: Data to write to the file
         """
         if not self.mode.writing:
-            raise IOError("File not open for writing")
+            raise OSError("File not open for writing")
 
         self.client().put_file_content(
             self._space_name, data, offset=self.pos, file_id=self._file_id
@@ -231,7 +221,7 @@ class OnedataRESTFile(io.RawIOBase):
 
         return size
 
-    def writelines(self, lines: List[bytes]) -> None:  # type: ignore
+    def writelines(self, lines: list[bytes]) -> None:  # type: ignore
         """
         Write `lines` to file starting at the current position in the file.
 
@@ -242,7 +232,7 @@ class OnedataRESTFile(io.RawIOBase):
         """
         self.write(b"".join(lines))  # type: ignore
 
-    def truncate(self, size: Optional[int] = None) -> int:
+    def truncate(self, size: int | None = None) -> int:
         """
         Change the size of the file to `size`.
 
@@ -266,9 +256,7 @@ class OnedataRESTFile(io.RawIOBase):
 
         if size < file_size:
             self.pos = 0
-            self.client().put_file_content(
-                self._space_name, self.read(size), file_id=self._file_id
-            )
+            self.client().put_file_content(self._space_name, self.read(size), file_id=self._file_id)
             self.pos = size
             return size
 
@@ -299,12 +287,10 @@ class OnedataRESTFile(io.RawIOBase):
         if _whence not in (Seek.set, Seek.current, Seek.end):
             raise ValueError("invalid value for whence")
 
-        if _whence in (Seek.current, Seek.set):
-            if _pos < 0:
-                raise ValueError(f"Negative seek position {_pos}")
-        elif _whence == Seek.end:
-            if _pos > 0:
-                raise ValueError(f"Positive seek position {_pos}")
+        if _whence in (Seek.current, Seek.set) and _pos < 0:
+            raise ValueError(f"Negative seek position {_pos}")
+        if _whence == Seek.end and _pos > 0:
+            raise ValueError(f"Positive seek position {_pos}")
 
         if _whence == Seek.set:
             self.pos = _pos
@@ -336,17 +322,17 @@ class OnedataRESTFS(FS):
         "virtual": False,
     }
 
-    # pylint: disable=R0917
-    def __init__(
+    # the public constructor's arguments, as published
+    def __init__(  # noqa: PLR0913, PLR0917
         self,
         onezone_host: str,
         token: str,
-        space: Optional[str] = None,
-        preferred_oneproviders: Optional[List[str]] = None,
+        space: str | None = None,
+        preferred_oneproviders: list[str] | None = None,
         verify_ssl: bool = True,
-        timeout: Optional[HTTPTimeout] = 30,
+        timeout: HTTPTimeout | None = 30,
         *,
-        alt_space_fqn_separators: Optional[List[str]] = None,
+        alt_space_fqn_separators: list[str] | None = None,
         disable_graylisting: bool = False,
     ):
         """
@@ -402,7 +388,7 @@ class OnedataRESTFS(FS):
         """Is this OnedataRESTFS instance relative to a specific space."""
         return self._space is not None
 
-    def _split_space_path(self, path: str) -> Tuple[str, Optional[str]]:
+    def _split_space_path(self, path: str) -> tuple[str, str | None]:
         """Create a (space_name, file_path) pair from path.
 
         Returns a pair (space_name, file_path) where space_name is the name
@@ -428,7 +414,7 @@ class OnedataRESTFS(FS):
 
         return str(path_tokens[0]), "/".join(path_tokens[1:])
 
-    def getinfo(self, path: str, namespaces: Optional[Collection[Text]] = None) -> Info:
+    def getinfo(self, path: str, namespaces: Collection[str] | None = None) -> Info:
         """Get information about a resource on a filesystem.
 
         Arguments:
@@ -464,9 +450,7 @@ class OnedataRESTFS(FS):
         return self._build_file_info(file_attrs, path=path)
 
     @staticmethod
-    def _build_file_info(
-        file_attrs: FileAttrsJson, *, path: Optional[str] = None
-    ) -> Info:
+    def _build_file_info(file_attrs: FileAttrsJson, *, path: str | None = None) -> Info:
         # `info` must be JSON serializable dictionary, so all
         # values must be valid JSON types
         info = {
@@ -496,14 +480,12 @@ class OnedataRESTFS(FS):
         info["access"] = {
             "uid": file_attrs["displayUid"],
             "gid": file_attrs["displayGid"],
-            "permissions": Permissions(
-                mode=int(file_attrs["posixPermissions"], 8)
-            ).dump(),
+            "permissions": Permissions(mode=int(file_attrs["posixPermissions"], 8)).dump(),
         }
 
         return Info(info)
 
-    def listdir(self, path: str) -> List[str]:
+    def listdir(self, path: str) -> list[str]:
         """Get a list of the resource names in a directory.
 
         This method will return a list of the resources in a directory.
@@ -562,8 +544,8 @@ class OnedataRESTFS(FS):
     def scandir(
         self,
         path: str,
-        namespaces: Optional[Collection[Text]] = None,
-        page: Optional[Tuple[Optional[int], Optional[int]]] = None,
+        namespaces: Collection[str] | None = None,
+        page: tuple[int | None, int | None] | None = None,
     ) -> Iterator[Info]:
         """Get an iterator of resource info.
 
@@ -593,8 +575,7 @@ class OnedataRESTFS(FS):
 
         if start < 0 or end < 0:
             raise ValueError(
-                "Indices for scandir() must be None or an integer: "
-                "0 <= x <= sys.maxsize."
+                "Indices for scandir() must be None or an integer: 0 <= x <= sys.maxsize."
             )
 
         if end <= start:
@@ -622,9 +603,7 @@ class OnedataRESTFS(FS):
             except NoAvailableProviderForSpaceError:
                 space_attrs = self._get_space_dummy_attrs(space_specifier)
             except OnedataError as e:
-                raise to_fserror(
-                    e, path=f"/{space_specifier}", request="get_attributes"
-                ) from e
+                raise to_fserror(e, path=f"/{space_specifier}", request="get_attributes") from e
 
             space_attrs["name"] = space_specifier
             yield self._build_file_info(space_attrs)
@@ -674,7 +653,7 @@ class OnedataRESTFS(FS):
 
     def _seek_position_in_file_list(
         self, space_name: str, dir_id: str, start: int
-    ) -> Tuple[bool, Optional[str]]:
+    ) -> tuple[bool, str | None]:
         token = None
         skip_count = start
         while skip_count > 0:
@@ -697,7 +676,7 @@ class OnedataRESTFS(FS):
     def makedir(
         self,
         path: str,
-        permissions: Optional[Permissions] = None,
+        permissions: Permissions | None = None,
         recreate: bool = False,
     ) -> SubFS[FS]:
         """Make a directory.
@@ -919,7 +898,7 @@ class OnedataRESTFS(FS):
 
         self._client.remove(space_name, file_path=dir_path)
 
-    def setinfo(self, path: str, info: Mapping[Text, Mapping[Text, object]]) -> None:
+    def setinfo(self, path: str, info: Mapping[str, Mapping[str, object]]) -> None:
         """Set info on a resource.
 
         This method is the complement to `~fs.base.FS.getinfo`
@@ -957,9 +936,7 @@ class OnedataRESTFS(FS):
             if file_path is None:
                 raise fs.errors.PermissionDenied
 
-            self._client.set_attributes(
-                space_name, attributes=attributes, file_path=file_path
-            )
+            self._client.set_attributes(space_name, attributes=attributes, file_path=file_path)
 
     def move(
         self,

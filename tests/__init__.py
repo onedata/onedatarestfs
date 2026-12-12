@@ -1,4 +1,3 @@
-# coding: utf-8
 """onedatarestfs tests module."""
 
 __author__ = "Bartek Kryza"

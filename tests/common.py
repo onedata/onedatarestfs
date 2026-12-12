@@ -1,4 +1,3 @@
-# coding: utf-8
 """Common test functions and fixtures."""
 
 import random
@@ -19,16 +18,19 @@ def random_int(lower_bound=1, upper_bound=100):
     return random.randint(lower_bound, upper_bound)
 
 
-def random_str(size=random_int(), characters=string.ascii_uppercase + string.digits):
+def random_str(size=None, characters=string.ascii_uppercase + string.digits):
     """Generate random string of specified width."""
+    size = random_int() if size is None else size
     return "".join(random.choice(characters) for _ in range(size))
 
 
-def random_path(size=random_int(3, 10)):
+def random_path(size=None):
     """Generate random file system path."""
+    size = random_int(3, 10) if size is None else size
     return "/".join(random_str(5) for _ in range(size))
 
 
-def random_bytes(size=random_int()):
+def random_bytes(size=None):
     """Generate random sequence of bytes."""
+    size = random_int() if size is None else size
     return random_str(size).encode("utf-8")

@@ -1,4 +1,3 @@
-# coding: utf-8
 """Tests of the mapping of Onedata REST errors to PyFilesystem errors."""
 
 __author__ = "Bartosz Walkowicz"
@@ -17,8 +16,9 @@ from onedatafilerestclient import OnedataRESTError
 # PyFilesystem's `fs` is imported first, with this repository's paths left out:
 # the repository's own `fs` directory would shadow it (as in
 # tests/fs/onedatarestfs/test_onedatarestfs.py)
+_REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _original_path = sys.path[:]
-sys.path[:] = [path for path in sys.path if "onedatarestfs" not in path]
+sys.path[:] = [path for path in sys.path if os.path.abspath(path or ".") != _REPO_ROOT]
 import fs.errors as fs_errors  # noqa: E402  # pylint: disable=wrong-import-position
 
 sys.path[:] = _original_path
@@ -55,9 +55,7 @@ _PATH = "/space/dir/file.txt"
         (503, "etimedout", fs_errors.OperationTimeout),
     ],
 )
-def test_posix_error_is_mapped_by_errno_whatever_its_http_code(
-    http_code, errno, exp_error_class
-):
+def test_posix_error_is_mapped_by_errno_whatever_its_http_code(http_code, errno, exp_error_class):
     """A POSIX error maps by its errno, whatever its HTTP code."""
     error = OnedataRESTError(http_code, "posix", "description", {"errno": errno})
 

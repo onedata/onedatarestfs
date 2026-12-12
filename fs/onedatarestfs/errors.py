@@ -1,4 +1,3 @@
-# coding: utf-8
 """onedatarestfs error mapping."""
 
 from __future__ import annotations
@@ -7,7 +6,9 @@ __author__ = "Bartek Kryza"
 __copyright__ = "Copyright (C) 2023 Onedata"
 __license__ = "This software is released under the MIT license cited in LICENSE.txt"
 
-from typing import Final, Mapping, Optional, Type
+from collections.abc import Mapping
+from http import HTTPStatus
+from typing import Final
 
 import fs.errors as fs_errors
 from onedatafilerestclient.errors import (
@@ -23,7 +24,7 @@ _PERMISSION_DENIED_MSG: Final[str] = (
     "enough privileges in the space, you are using a limited access token"
 )
 
-POSIX_TO_PYFS_ERROR_MAP: Mapping[str, Type[fs_errors.FSError]] = {
+POSIX_TO_PYFS_ERROR_MAP: Mapping[str, type[fs_errors.FSError]] = {
     "e2big": fs_errors.FSError,
     "eacces": fs_errors.PermissionDenied,
     "eaddrinuse": fs_errors.FSError,
@@ -107,9 +108,7 @@ POSIX_TO_PYFS_ERROR_MAP: Mapping[str, Type[fs_errors.FSError]] = {
 }
 
 
-def to_fserror(
-    ex: OnedataError, *, path: str, request: Optional[str] = None
-) -> fs_errors.FSError:
+def to_fserror(ex: OnedataError, *, path: str, request: str | None = None) -> fs_errors.FSError:
     """Return PyFilesystem exception based on a OnedataError instance."""
     if isinstance(ex, OnedataRESTError):
         return rest_error_to_fserror(ex, path=path, request=request)
@@ -123,7 +122,7 @@ def to_fserror(
 
 
 def rest_error_to_fserror(
-    ex: OnedataRESTError, *, path: str, request: Optional[str] = None
+    ex: OnedataRESTError, *, path: str, request: str | None = None
 ) -> fs_errors.FSError:
     """Return PyFilesystem exception based on a OnedataRESTError instance.
 
@@ -144,16 +143,14 @@ def rest_error_to_fserror(
             error_class = POSIX_TO_PYFS_ERROR_MAP.get(errno, fs_errors.FSError)
 
             if error_class is fs_errors.PermissionDenied:
-                error = fs_errors.PermissionDenied(
-                    path=path, msg=_PERMISSION_DENIED_MSG
-                )
+                error = fs_errors.PermissionDenied(path=path, msg=_PERMISSION_DENIED_MSG)
             else:
                 error = error_class(path)
-    elif ex.http_code == 404:
+    elif ex.http_code == HTTPStatus.NOT_FOUND:
         error = fs_errors.ResourceNotFound(path=path)
-    elif ex.http_code == 416:
+    elif ex.http_code == HTTPStatus.REQUESTED_RANGE_NOT_SATISFIABLE:
         error = fs_errors.FSError(msg="Invalid range")
-    elif ex.http_code == 400 and ex.category == "badValueFilePath":
+    elif ex.http_code == HTTPStatus.BAD_REQUEST and ex.category == "badValueFilePath":
         error = fs_errors.InvalidCharsInPath(path=path)
     else:
         # Default for all other cases (including 500 and any other status codes)
