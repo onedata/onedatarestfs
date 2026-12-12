@@ -125,34 +125,36 @@ def to_fserror(
 def rest_error_to_fserror(
     ex: OnedataRESTError, *, path: str, request: Optional[str] = None
 ) -> fs_errors.FSError:
-    """Return PyFilesystem exception based on a OnedataRESTError instance."""
+    """Return PyFilesystem exception based on a OnedataRESTError instance.
+
+    A POSIX error is recognized by its category, regardless of its HTTP code:
+    Oneprovider sends every POSIX error with 400 before 26.0, and with a code
+    that depends on the errno from 26.0 (such as 404 for `enoent`, 403 for
+    `eacces`, 409 for `eexist`).
+    """
     msg = str(ex)
     error: fs_errors.FSError
 
-    # Handle specific HTTP status codes
-    if ex.http_code == 404:
+    if ex.category == "posix":
+        errno = ex.details["errno"]  # type: ignore
+
+        if errno == "enotdir" and request == "get_attributes":
+            error = fs_errors.ResourceNotFound(path=path)
+        else:
+            error_class = POSIX_TO_PYFS_ERROR_MAP.get(errno, fs_errors.FSError)
+
+            if error_class is fs_errors.PermissionDenied:
+                error = fs_errors.PermissionDenied(
+                    path=path, msg=_PERMISSION_DENIED_MSG
+                )
+            else:
+                error = error_class(path)
+    elif ex.http_code == 404:
         error = fs_errors.ResourceNotFound(path=path)
     elif ex.http_code == 416:
         error = fs_errors.FSError(msg="Invalid range")
-    elif ex.http_code == 400:
-        if ex.category == "posix":
-            errno = ex.details["errno"]  # type: ignore
-
-            if errno == "enotdir" and request == "get_attributes":
-                error = fs_errors.ResourceNotFound(path=path)
-            else:
-                error_class = POSIX_TO_PYFS_ERROR_MAP.get(errno, fs_errors.FSError)
-
-                if error_class is fs_errors.PermissionDenied:
-                    error = fs_errors.PermissionDenied(
-                        path=path, msg=_PERMISSION_DENIED_MSG
-                    )
-                else:
-                    error = error_class(path)
-        elif ex.category == "badValueFilePath":
-            error = fs_errors.InvalidCharsInPath(path=path)
-        else:
-            error = fs_errors.FSError(msg=msg)
+    elif ex.http_code == 400 and ex.category == "badValueFilePath":
+        error = fs_errors.InvalidCharsInPath(path=path)
     else:
         # Default for all other cases (including 500 and any other status codes)
         error = fs_errors.FSError(msg=msg)

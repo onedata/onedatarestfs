@@ -496,7 +496,9 @@ class OnedataRESTFS(FS):
         info["access"] = {
             "uid": file_attrs["displayUid"],
             "gid": file_attrs["displayGid"],
-            "permissions": Permissions(mode=int(file_attrs["posixPermissions"])).dump(),
+            "permissions": Permissions(
+                mode=int(file_attrs["posixPermissions"], 8)
+            ).dump(),
         }
 
         return Info(info)
@@ -949,7 +951,7 @@ class OnedataRESTFS(FS):
         # Currently we only support mode setting
         if "access" in info and "permissions" in info["access"]:
             perms = cast(str, info["access"]["permissions"])
-            attributes = {"mode": f"0{str(Permissions(perms).mode)}"}
+            attributes = {"posixPermissions": f"{Permissions(perms).mode:o}"}
             (space_name, file_path) = self._split_space_path(path)
 
             if file_path is None:
